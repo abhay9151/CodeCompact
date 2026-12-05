@@ -9,6 +9,12 @@
 
 The server listens on `PORT` after both MongoDB and Redis connect. `CLIENT_ORIGIN` must be set to the frontend origin to enable credentialed browser requests. Judge0, Gemini, and Cloudinary variables are needed by their respective features.
 
+### Render cookie authentication
+
+For separate Render frontend and backend services, set the backend `NODE_ENV=production` and `CLIENT_ORIGIN` to the exact frontend origin (for example, `https://your-frontend.onrender.com`). Set the frontend `VITE_API_URL` to the backend origin (for example, `https://your-api.onrender.com`). These origins must use HTTPS and must not include API paths. Keep `JWT_KEY` configured to a stable, private value.
+
+Production auth cookies use `SameSite=None; Secure` so browsers can send them between separate frontend and backend sites. Keep `cookie-parser` before the routes and send requests with credentials enabled. Browser privacy settings may block third-party cookies for separate `onrender.com` service domains; for consistent support in those browsers, use a custom domain with frontend and API on the same site (such as `app.example.com` and `api.example.com`) or proxy API requests through the frontend origin. Do not set a cookie `Domain` for Render's shared service domains.
+
 The public Judge0 CE instance can be configured with `JUDGEO_BASE_URL=https://ce.judge0.com`; it accepts direct unauthenticated submissions. `JUDGEO_BASE_URL` takes precedence over `JUDGEO_HOST`. For Judge0 through RapidAPI, set `JUDGEO_HOST` to the RapidAPI host and `JUDGEO_KEY` to your RapidAPI key. For a self-hosted instance, set `JUDGEO_BASE_URL` to its full URL and provide authentication only if that deployment requires it. The backend also accepts the previous `JUDGE0_HOST` and `JUDGE0_KEY` names.
 
 ## Environment variable names

@@ -4,7 +4,7 @@ const User = require('../models/user');
 
 const adminMiddleware = async (req, res, next) => {
     try {
-        const { token } = req.cookies;
+        const token = req.cookies?.token;
         if (!token) {
             throw new Error('Token not found');
         }
