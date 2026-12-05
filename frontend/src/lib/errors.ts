@@ -10,7 +10,20 @@ const extractMessage = (value: unknown): string | undefined => {
 
 export const getErrorMessage = (error: unknown, fallback: string) => {
   if (axios.isAxiosError(error)) {
-    const data: unknown = error.response?.data
+    if (!error.response) {
+      if (error.code === 'ECONNABORTED') {
+        return 'The request timed out. Please try again.'
+      }
+      const target = error.config?.baseURL || 'the API server'
+      const reason = [error.code, error.message].filter(Boolean).join(': ')
+      return `Unable to reach the server (${target}${reason ? ` — ${reason}` : ''}). Check that the backend is running and allows ${window.location.origin}.`
+    }
+    const data: unknown = error.response.data
+    if (typeof data === 'string') {
+      const trimmed = data.trim()
+      if (trimmed && !trimmed.startsWith('<')) return trimmed
+      return fallback
+    }
     if (typeof data === 'object' && data !== null) {
       const message = ('message' in data ? extractMessage(data.message) : undefined)
         ?? ('error' in data ? extractMessage(data.error) : undefined)

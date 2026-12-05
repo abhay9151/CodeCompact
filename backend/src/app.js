@@ -42,7 +42,13 @@ const buildClientOrigins = () => {
 
 const clientOrigins = buildClientOrigins();
 
-app.use(helmet());
+const isProduction = process.env.NODE_ENV === 'production';
+
+app.use(helmet({
+    hsts: isProduction ? undefined : false,
+    contentSecurityPolicy: isProduction ? undefined : false,
+    crossOriginResourcePolicy: { policy: isProduction ? 'same-origin' : 'cross-origin' }
+}));
 app.use(cors({
     origin: clientOrigins,
     credentials: true

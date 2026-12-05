@@ -28,24 +28,46 @@ const getPublicUser = (user) => ({
     role: user.role
 });
 
-const register = async (req, res) => {
-    validate(req.body);
-    const userData = {
-        ...req.body,
-        password: await bcrypt.hash(req.body.password, 10),
-        role: 'user'
+const buildUserPayload = (body, role) => {
+    const payload = {
+        firstName: body.firstName.trim(),
+        emailId: body.emailId.trim().toLowerCase(),
+        password: body.password,
+        role
     };
-    const user = await User.create(userData);
+    const trimmedLastName = typeof body.lastName === 'string' ? body.lastName.trim() : '';
+    if (trimmedLastName) {
+        payload.lastName = trimmedLastName;
+    }
+    if (body.age !== undefined && body.age !== null) {
+        payload.age = body.age;
+    }
+    return payload;
+};
+
+const createAccount = async (req, res, role, successMessage) => {
+    validate(req.body);
+    const payload = buildUserPayload(req.body, role);
+    if (await User.exists({ emailId: payload.emailId })) {
+        return res.status(409).json({ message: 'An account with this email already exists' });
+    }
+    const user = await User.create({
+        ...payload,
+        password: await bcrypt.hash(payload.password, 10)
+    });
     setAuthCookie(res, user);
     return res.status(201).json({
         user: getPublicUser(user),
-        message: 'User registered successfully'
+        message: successMessage
     });
 };
 
+const register = (req, res) => createAccount(req, res, 'user', 'User registered successfully');
+
 const login = async (req, res) => {
-    const { emailId, password } = req.body;
-    const user = await User.findOne({ emailId });
+    const { emailId, password } = req.body || {};
+    const normalizedEmail = typeof emailId === 'string' ? emailId.trim().toLowerCase() : '';
+    const user = normalizedEmail ? await User.findOne({ emailId: normalizedEmail }) : null;
     const isPasswordValid = user && typeof password === 'string'
         ? await bcrypt.compare(password, user.password)
         : false;
@@ -76,20 +98,7 @@ const logout = async (req, res) => {
     return res.status(200).json({ message: 'User logged out successfully' });
 };
 
-const adminRegister = async (req, res) => {
-    validate(req.body);
-    const userData = {
-        ...req.body,
-        password: await bcrypt.hash(req.body.password, 10),
-        role: 'admin'
-    };
-    const user = await User.create(userData);
-    setAuthCookie(res, user);
-    return res.status(201).json({
-        user: getPublicUser(user),
-        message: 'Admin registered successfully'
-    });
-};
+const adminRegister = (req, res) => createAccount(req, res, 'admin', 'Admin registered successfully');
 
 const deleteProfile = async (req, res) => {
     const user = await User.findOneAndDelete({ _id: req.result._id });
