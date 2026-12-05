@@ -8,7 +8,7 @@ const getCookieOptions = () => ({
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    maxAge: 3600000
+    path: '/'
 });
 
 const setAuthCookie = (res, user) => {
@@ -17,7 +17,7 @@ const setAuthCookie = (res, user) => {
         process.env.JWT_KEY,
         { expiresIn: '1h' }
     );
-    res.cookie('token', token, getCookieOptions());
+    res.cookie('token', token, { ...getCookieOptions(), maxAge: 3600000 });
 };
 
 const getPublicUser = (user) => ({
@@ -91,8 +91,7 @@ const logout = async (req, res) => {
 
     const ttl = payload.exp - Math.floor(Date.now() / 1000);
     if (ttl > 0) {
-        await redisClient.set(`token:${token}`, 'blocked');
-        await redisClient.expire(`token:${token}`, ttl);
+        await redisClient.set(`token:${token}`, 'blocked', { EX: ttl });
     }
     res.clearCookie('token', getCookieOptions());
     return res.status(200).json({ message: 'User logged out successfully' });
@@ -115,4 +114,7 @@ const checkUser = (req, res) => res.status(200).json({
     message: 'Valid User'
 });
 
-module.exports = { register, login, logout, adminRegister, deleteProfile, checkUser };
+module.exports = {
+    register, login, logout, adminRegister, deleteProfile, checkUser,
+    getCookieOptions, setAuthCookie
+};

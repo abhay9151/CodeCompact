@@ -44,6 +44,14 @@ See [backend/README.md](./backend/README.md) and [frontend/README.md](./frontend
 
 The server listens on `PORT` after both MongoDB and Redis connect. `CLIENT_ORIGIN` must be set to the frontend origin to enable credentialed browser requests. Judge0, Gemini, and Cloudinary variables are needed by their respective features.
 
+### Render cookie authentication
+
+Render's default `*.onrender.com` hosts are separate sites for browser cookie purposes. A frontend at `codecompact-frontend.onrender.com` calling `codecompact-backend.onrender.com` relies on a third-party cookie, which browser privacy settings can block even when the response has `Set-Cookie`, `SameSite=None`, and `Secure`. For reliable cookie auth, attach a domain you own to both Render services, for example `app.example.com` for the frontend and `api.example.com` for the backend. These are different origins for CORS but the same site for cookie policy.
+
+In the backend Render service, set `NODE_ENV=production` and `CLIENT_ORIGIN=https://app.example.com`. In the frontend Render service, set `VITE_API_URL=https://api.example.com`; because this value is embedded at build time, trigger a new deploy after changing it. In each service's Render dashboard, add its custom domain and configure the DNS records Render displays. Wait for domain verification and HTTPS certificates before testing. Keep `JWT_KEY` stable and private.
+
+Auth cookies use `HttpOnly; Secure; SameSite=Lax; Path=/` in production. No cookie `Domain` is needed: the host-only cookie belongs to `api.example.com` and is sent to API requests from the same-site frontend. CORS must allow the exact frontend origin with credentials; keep `cookie-parser` before the routes and Axios `withCredentials` enabled. Do not set a cookie `Domain` for Render's shared `onrender.com` hosts.
+
 The public Judge0 CE instance can be configured with `JUDGEO_BASE_URL=https://ce.judge0.com`; it accepts direct unauthenticated submissions. `JUDGEO_BASE_URL` takes precedence over `JUDGEO_HOST`. For Judge0 through RapidAPI, set `JUDGEO_HOST` to the RapidAPI host and `JUDGEO_KEY` to your RapidAPI key. For a self-hosted instance, set `JUDGEO_BASE_URL` to its full URL and provide authentication only if that deployment requires it. The backend also accepts the previous `JUDGE0_HOST` and `JUDGE0_KEY` names.
 
 ## Environment variable names
