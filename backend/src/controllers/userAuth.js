@@ -6,8 +6,9 @@ const redisClient = require('../config/redis');
 
 const getCookieOptions = () => ({
     httpOnly: true,
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    secure: process.env.NODE_ENV === 'production'
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/'
 });
 
 const setAuthCookie = (res, user) => {

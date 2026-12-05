@@ -1,3 +1,38 @@
+<<<<<<< HEAD
+# CodeCompact
+
+CodeCompact is a coding-practice platform with a Node.js/Express API in `backend/` and a Vite/React client in `frontend/`.
+
+## Requirements
+
+- Node.js and npm
+- MongoDB and Redis for backend persistence and authentication
+- Environment credentials for optional Judge0 code execution, Gemini chat, and Cloudinary video uploads
+
+## Run locally
+
+Open two terminals from the repository root:
+
+```sh
+cd backend
+npm install
+cp .env.example .env
+# Fill the required values in backend/.env
+npm run dev
+```
+
+```sh
+cd frontend
+npm install
+cp .env.example .env
+# Set VITE_API_URL to the backend origin
+npm run dev
+```
+
+Set `CLIENT_ORIGIN` in `backend/.env` to the frontend origin and configure the frontend's `VITE_API_URL` to the backend origin. Both apps must use matching origins/ports and the backend must have MongoDB and Redis available.
+
+See [backend/README.md](./backend/README.md) and [frontend/README.md](./frontend/README.md) for environment-variable names, routes, and app-specific commands.
+=======
 # Backend
 
 ## Setup
@@ -11,9 +46,11 @@ The server listens on `PORT` after both MongoDB and Redis connect. `CLIENT_ORIGI
 
 ### Render cookie authentication
 
-For separate Render frontend and backend services, set the backend `NODE_ENV=production` and `CLIENT_ORIGIN` to the exact frontend origin (for example, `https://your-frontend.onrender.com`). Set the frontend `VITE_API_URL` to the backend origin (for example, `https://your-api.onrender.com`). These origins must use HTTPS and must not include API paths. Keep `JWT_KEY` configured to a stable, private value.
+Render's default `*.onrender.com` hosts are separate sites for browser cookie purposes. A frontend at `codecompact-frontend.onrender.com` calling `codecompact-backend.onrender.com` relies on a third-party cookie, which browser privacy settings can block even when the response has `Set-Cookie`, `SameSite=None`, and `Secure`. For reliable cookie auth, attach a domain you own to both Render services, for example `app.example.com` for the frontend and `api.example.com` for the backend. These are different origins for CORS but the same site for cookie policy.
 
-Production auth cookies use `SameSite=None; Secure` so browsers can send them between separate frontend and backend sites. Keep `cookie-parser` before the routes and send requests with credentials enabled. Browser privacy settings may block third-party cookies for separate `onrender.com` service domains; for consistent support in those browsers, use a custom domain with frontend and API on the same site (such as `app.example.com` and `api.example.com`) or proxy API requests through the frontend origin. Do not set a cookie `Domain` for Render's shared service domains.
+In the backend Render service, set `NODE_ENV=production` and `CLIENT_ORIGIN=https://app.example.com`. In the frontend Render service, set `VITE_API_URL=https://api.example.com`; because this value is embedded at build time, trigger a new deploy after changing it. In each service's Render dashboard, add its custom domain and configure the DNS records Render displays. Wait for domain verification and HTTPS certificates before testing. Keep `JWT_KEY` stable and private.
+
+Auth cookies use `HttpOnly; Secure; SameSite=Lax; Path=/` in production. No cookie `Domain` is needed: the host-only cookie belongs to `api.example.com` and is sent to API requests from the same-site frontend. CORS must allow the exact frontend origin with credentials; keep `cookie-parser` before the routes and Axios `withCredentials` enabled. Do not set a cookie `Domain` for Render's shared `onrender.com` hosts.
 
 The public Judge0 CE instance can be configured with `JUDGEO_BASE_URL=https://ce.judge0.com`; it accepts direct unauthenticated submissions. `JUDGEO_BASE_URL` takes precedence over `JUDGEO_HOST`. For Judge0 through RapidAPI, set `JUDGEO_HOST` to the RapidAPI host and `JUDGEO_KEY` to your RapidAPI key. For a self-hosted instance, set `JUDGEO_BASE_URL` to its full URL and provide authentication only if that deployment requires it. The backend also accepts the previous `JUDGE0_HOST` and `JUDGE0_KEY` names.
 
@@ -79,3 +116,4 @@ Load or refresh the DSA Pattern Sheet using `node scripts/seedPatterns.js`. The 
 | `PATCH` | `/pattern/question/:id/revision-mark` | User |
 | `POST` | `/pattern/question/:id/revised` | User |
 | `POST` | `/pattern/revision/pick` | User |
+>>>>>>> 205cf60 (backend sheet added)

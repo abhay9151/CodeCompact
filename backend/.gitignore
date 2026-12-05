@@ -1,2 +1,8 @@
+<<<<<<< HEAD
+**/node_modules/
+**/.env
+**/dist/
+=======
 node_modules/
 .env
+>>>>>>> 205cf60 (backend sheet added)

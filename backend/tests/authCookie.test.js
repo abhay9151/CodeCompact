@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const redisClient = require('../src/config/redis');
 const { getCookieOptions, setAuthCookie, logout } = require('../src/controllers/userAuth');
 
-test('auth cookie options are secure and cross-site in production', (t) => {
+test('auth cookie options are secure and same-site in production', (t) => {
     const previousNodeEnv = process.env.NODE_ENV;
     t.after(() => {
         if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
@@ -14,8 +14,9 @@ test('auth cookie options are secure and cross-site in production', (t) => {
     process.env.NODE_ENV = 'production';
     assert.deepEqual(getCookieOptions(), {
         httpOnly: true,
-        sameSite: 'none',
-        secure: true
+        sameSite: 'lax',
+        secure: true,
+        path: '/'
     });
 });
 
@@ -30,7 +31,8 @@ test('auth cookie options remain local-development compatible', (t) => {
     assert.deepEqual(getCookieOptions(), {
         httpOnly: true,
         sameSite: 'lax',
-        secure: false
+        secure: false,
+        path: '/'
     });
 });
 
@@ -53,8 +55,9 @@ test('login and registration cookie helper adds an expiring http-only cookie', (
     assert.equal(cookie[0], 'token');
     assert.deepEqual(cookie[2], {
         httpOnly: true,
-        sameSite: 'none',
+        sameSite: 'lax',
         secure: true,
+        path: '/',
         maxAge: 3600000
     });
     assert.equal(jwt.verify(cookie[1], process.env.JWT_KEY)._id, user._id);
@@ -98,8 +101,9 @@ test('logout atomically blocks the token and clears with matching cookie attribu
     assert.ok(redisCalls[0][2].EX > 0);
     assert.deepEqual(clearedCookie, ['token', {
         httpOnly: true,
-        sameSite: 'none',
-        secure: true
+        sameSite: 'lax',
+        secure: true,
+        path: '/'
     }]);
     assert.equal(res.statusCode, 200);
 });
