@@ -12,10 +12,39 @@ const errorHandler = require('./middleware/errorHandler');
 const { globalRateLimiter } = require('./middleware/rateLimiters');
 
 const app = express();
+const buildClientOrigins = () => {
+    const rawOrigin = process.env.CLIENT_ORIGIN;
+    if (!rawOrigin) {
+        return false;
+    }
+
+    const origins = new Set();
+    const devLoopbackHosts = ['localhost', '127.0.0.1', '[::1]'];
+
+    for (const entry of rawOrigin.split(',').map((value) => value.trim()).filter(Boolean)) {
+        try {
+            const url = new URL(entry);
+            origins.add(url.origin);
+            if (process.env.NODE_ENV !== 'production' && devLoopbackHosts.includes(url.hostname)) {
+                for (const host of devLoopbackHosts) {
+                    const variant = new URL(url.origin);
+                    variant.hostname = host;
+                    origins.add(variant.origin);
+                }
+            }
+        } catch {
+            origins.add(entry.replace(/\/+$/, ''));
+        }
+    }
+
+    return origins.size > 0 ? [...origins] : false;
+};
+
+const clientOrigins = buildClientOrigins();
 
 app.use(helmet());
 app.use(cors({
-    origin: process.env.CLIENT_ORIGIN || false,
+    origin: clientOrigins,
     credentials: true
 }));
 app.use(express.json());
